@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "endpoint": "https://webhatchery.au/game_analytics/api/v1/events",
+  "game": "auction_game",
+  "write_key": "hs-a95d5d63e87fead089b2275b6f557e1e67b79588844752a6"
+}

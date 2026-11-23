@@ -99,6 +99,10 @@ pub struct App {
 }
 
 impl App {
+    pub fn analytics_playing(&self) -> bool {
+        self.screen != Screen::Title && !self.esc_menu_open && !self.esc_settings_open
+    }
+
     pub fn new(title_background: Texture2D, mut audio: SoundManager<SoundEffect>) -> Self {
         let data = GameData::load();
         let settings = GameSettings::load(crate::save::GAME_NAME);
