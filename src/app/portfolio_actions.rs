@@ -1,6 +1,6 @@
 use super::App;
 use crate::model::PropertyId;
-use crate::screens::portfolio::PortfolioSelectionAction;
+use crate::screens::portfolio::PortfolioAction;
 use crate::sim::campaign::weekly_debt_interest;
 use crate::sim::finance::{pay_down_principal, refinance_property};
 use crate::sim::maintenance::repair_maintenance;
@@ -27,10 +27,22 @@ impl App {
         }
     }
 
-    pub(super) fn apply_portfolio_selection(&mut self, action: PortfolioSelectionAction) {
+    pub(super) fn apply_portfolio_action(&mut self, action: PortfolioAction) {
         match action {
-            PortfolioSelectionAction::Select(index) => self.portfolio_index = index,
-            PortfolioSelectionAction::Page(page) => self.portfolio_page = page,
+            PortfolioAction::Select(index) => self.portfolio_index = index,
+            PortfolioAction::Page(page) => self.portfolio_page = page,
+            PortfolioAction::PayDown(id) => self.pay_down_property_debt(id),
+            PortfolioAction::Refinance(id) => self.refinance_owned_property(id),
+            PortfolioAction::CloseFinance => self.portfolio_finance_open = false,
+            PortfolioAction::Upgrade(id, upgrade) => self.buy_upgrade(id, &upgrade),
+            PortfolioAction::Repair(id) => self.repair_property_maintenance(id),
+            PortfolioAction::RentReview(id, test_market) => {
+                self.review_property_rent(id, test_market)
+            }
+            PortfolioAction::EndTenancy(id) => self.end_property_tenancy(id),
+            PortfolioAction::Lease(id) => self.lease_property(id),
+            PortfolioAction::Sell(id, choice) => self.sell_property(id, choice),
+            PortfolioAction::Hold => self.advance_week(),
         }
         self.normalize_portfolio_selection();
     }

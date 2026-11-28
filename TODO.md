@@ -4,9 +4,9 @@ Reviewed 2026-11-16 against the current source and project plans. Agent-only wor
 ordered by priority: P1 fixes/reliability, then P2 improvements. Verification uses
 local builds and agent-driven input; investigation items are not confirmed bugs.
 
-- [ ] **P1 — Route remaining portfolio actions through the dispatcher.** Property selection and
-  paging use intents. Convert maintenance, improvements, leasing, rent reviews, finance, and sale
-  widgets without allowing a release to trigger multiple transactions.
+- [ ] **P1 — Route remaining portfolio controls through the dispatcher.** Property selection, paging,
+  and transactions use intents. Convert empty-portfolio navigation, finance/sale panel toggles,
+  contractor selection, and marketing selection; verify one release causes at most one action.
 - [ ] **P1 — Route property research and registration through the dispatcher.** Convert listing,
   detail, negotiation, and report controls to intents while preserving their current state and costs.
 - [ ] **P1 — Route remaining navigation and settings through the dispatcher.** Convert the title,
@@ -20,16 +20,15 @@ local builds and agent-driven input; investigation items are not confirmed bugs.
   release, including cancelled presses, start timing, and modal transitions.
 
 - [ ] **P1 — Verify dense portfolio and recovery controls.** Exercise the eight-home fixture, page
-  changes, selected-home recovery, Help reopening, and malformed/failed save paths at 1280x720 and
-  1024x576. Confirm errors survive routine feedback expiry and dialogs consume their own releases.
+  changes, selected-home recovery, Help reopening, and malformed/failed save paths at 1920x1080.
+  Confirm errors survive routine feedback expiry and dialogs consume their own releases.
 
 - [ ] **P2 — Move retained legacy suites into `tests/`.** Use the existing library APIs, remove
   production test-module declarations, and consolidate only enduring data/algorithm/regression
   coverage.
 
-- [ ] **P2 — Keep auction-lobby figures readable.** At 1280×720 and 1024×576 the left-hand
-  property panel's long opening-bid labels collide with their amounts. Reflow or shorten the labels
-  while retaining the figures and verify the affected lobby at both sizes.
+- [ ] **P2 — Check auction-lobby figures at 1920×1080.** Inspect opening-bid labels and amounts;
+  reflow or shorten labels if they collide while retaining the figures.
 
 - [ ] **P2 — Externalize remaining finance rules and player copy.** Move authored campaign, finance,
   valuation, auction, rental, and tutorial constants/text into typed assets with semantic

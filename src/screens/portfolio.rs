@@ -24,13 +24,23 @@ use crate::sim::valuation::current_value;
 use crate::ui::*;
 use macroquad::prelude::*;
 
-pub(crate) enum PortfolioSelectionAction {
+pub(crate) enum PortfolioAction {
     Select(usize),
     Page(usize),
+    PayDown(PropertyId),
+    Refinance(PropertyId),
+    CloseFinance,
+    Upgrade(PropertyId, String),
+    Repair(PropertyId),
+    RentReview(PropertyId, bool),
+    EndTenancy(PropertyId),
+    Lease(PropertyId),
+    Sell(PropertyId, crate::sim::sale_sim::ReserveChoice),
+    Hold,
 }
 
 impl App {
-    pub(crate) fn draw_portfolio(&mut self) -> Option<PortfolioSelectionAction> {
+    pub(crate) fn draw_portfolio(&mut self) -> Option<PortfolioAction> {
         label("Next Move", 28.0, 106.0, 30, TEXT_BRIGHT);
         if self.player.properties.is_empty() {
             draw_empty_portfolio(self);
@@ -160,7 +170,7 @@ impl App {
                 selected = Some(index);
             }
         }
-        let mut selection_action = selected.map(PortfolioSelectionAction::Select);
+        let mut selection_action = selected.map(PortfolioAction::Select);
 
         if self.player.properties.len() > 6 {
             if button(
@@ -169,7 +179,7 @@ impl App {
                 self.portfolio_page > 0,
                 ButtonTone::Ghost,
             ) {
-                selection_action = Some(PortfolioSelectionAction::Page(self.portfolio_page - 1));
+                selection_action = Some(PortfolioAction::Page(self.portfolio_page - 1));
             }
             if button(
                 Rect::new(28.0, 160.0, 70.0, 30.0),
@@ -177,7 +187,7 @@ impl App {
                 self.portfolio_page + 1 < page_count,
                 ButtonTone::Ghost,
             ) {
-                selection_action = Some(PortfolioSelectionAction::Page(self.portfolio_page + 1));
+                selection_action = Some(PortfolioAction::Page(self.portfolio_page + 1));
             }
             label(
                 &format!(
@@ -422,28 +432,33 @@ impl App {
             draw_marketing_selector(self, main, &owned);
         }
 
-        if loan_action == Some(LoanAction::PayDown) {
-            self.pay_down_property_debt(owned.property.id);
-        } else if loan_action == Some(LoanAction::Refinance) {
-            self.refinance_owned_property(owned.property.id);
-        } else if loan_action == Some(LoanAction::Close) {
-            self.portfolio_finance_open = false;
-        } else if let Some((property_id, upgrade_id)) = upgrade_action {
-            self.buy_upgrade(property_id, &upgrade_id);
-        }
-        if repair_maintenance_action {
-            self.repair_property_maintenance(owned.property.id);
-        } else if let Some(choice) = rent_review_action {
-            self.review_property_rent(owned.property.id, choice == RentReviewChoice::TestMarket);
-        } else if end_tenancy_action {
-            self.end_property_tenancy(owned.property.id);
-        } else if lease {
-            self.lease_property(owned.property.id);
-        } else if let Some(choice) = sale_action {
-            self.sell_property(owned.property.id, choice);
-        } else if hold_week {
-            self.advance_week();
-        }
-        selection_action
+        selection_action.or_else(|| {
+            if loan_action == Some(LoanAction::PayDown) {
+                Some(PortfolioAction::PayDown(owned.property.id))
+            } else if loan_action == Some(LoanAction::Refinance) {
+                Some(PortfolioAction::Refinance(owned.property.id))
+            } else if loan_action == Some(LoanAction::Close) {
+                Some(PortfolioAction::CloseFinance)
+            } else if let Some((property_id, upgrade_id)) = upgrade_action {
+                Some(PortfolioAction::Upgrade(property_id, upgrade_id))
+            } else if repair_maintenance_action {
+                Some(PortfolioAction::Repair(owned.property.id))
+            } else if let Some(choice) = rent_review_action {
+                Some(PortfolioAction::RentReview(
+                    owned.property.id,
+                    choice == RentReviewChoice::TestMarket,
+                ))
+            } else if end_tenancy_action {
+                Some(PortfolioAction::EndTenancy(owned.property.id))
+            } else if lease {
+                Some(PortfolioAction::Lease(owned.property.id))
+            } else if let Some(choice) = sale_action {
+                Some(PortfolioAction::Sell(owned.property.id, choice))
+            } else if hold_week {
+                Some(PortfolioAction::Hold)
+            } else {
+                None
+            }
+        })
     }
 }
