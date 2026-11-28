@@ -1,5 +1,6 @@
 use super::App;
 use crate::model::PropertyId;
+use crate::screens::portfolio::PortfolioSelectionAction;
 use crate::sim::campaign::weekly_debt_interest;
 use crate::sim::finance::{pay_down_principal, refinance_property};
 use crate::sim::maintenance::repair_maintenance;
@@ -10,6 +11,30 @@ use crate::sim::rental::{
 use crate::ui::format_money;
 
 impl App {
+    pub(super) fn normalize_portfolio_selection(&mut self) {
+        let count = self.player.properties.len();
+        if count == 0 {
+            self.portfolio_index = 0;
+            self.portfolio_page = 0;
+            return;
+        }
+        let page_size = if count > 6 { 5 } else { 6 };
+        self.portfolio_page = self.portfolio_page.min(count.div_ceil(page_size) - 1);
+        let start = self.portfolio_page * page_size;
+        let end = (start + page_size).min(count);
+        if self.portfolio_index < start || self.portfolio_index >= end {
+            self.portfolio_index = start;
+        }
+    }
+
+    pub(super) fn apply_portfolio_selection(&mut self, action: PortfolioSelectionAction) {
+        match action {
+            PortfolioSelectionAction::Select(index) => self.portfolio_index = index,
+            PortfolioSelectionAction::Page(page) => self.portfolio_page = page,
+        }
+        self.normalize_portfolio_selection();
+    }
+
     pub(crate) fn pay_down_property_debt(&mut self, property_id: PropertyId) {
         let market = self.market().clone();
         let interest_before = self

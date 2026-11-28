@@ -24,17 +24,18 @@ use crate::sim::valuation::current_value;
 use crate::ui::*;
 use macroquad::prelude::*;
 
+pub(crate) enum PortfolioSelectionAction {
+    Select(usize),
+    Page(usize),
+}
+
 impl App {
-    pub(crate) fn draw_portfolio(&mut self) {
+    pub(crate) fn draw_portfolio(&mut self) -> Option<PortfolioSelectionAction> {
         label("Next Move", 28.0, 106.0, 30, TEXT_BRIGHT);
         if self.player.properties.is_empty() {
             draw_empty_portfolio(self);
-            return;
+            return None;
         }
-
-        self.portfolio_index = self
-            .portfolio_index
-            .min(self.player.properties.len().saturating_sub(1));
         let rental = portfolio_rental_snapshot(&self.player);
         let portfolio_has_due_review = self.player.properties.iter().any(rent_review_due);
         let portfolio_cashflow = portfolio_weekly_cashflow(&self.player, self.market());
@@ -66,12 +67,8 @@ impl App {
             6
         };
         let page_count = self.player.properties.len().div_ceil(page_size);
-        self.portfolio_page = self.portfolio_page.min(page_count.saturating_sub(1));
         let page_start = self.portfolio_page * page_size;
         let page_end = (page_start + page_size).min(self.player.properties.len());
-        if self.portfolio_index < page_start || self.portfolio_index >= page_end {
-            self.portfolio_index = page_start;
-        }
         let count = page_end.saturating_sub(page_start);
         let selector_gap = 10.0;
         let selector_w = (ui_width()
@@ -163,9 +160,7 @@ impl App {
                 selected = Some(index);
             }
         }
-        if let Some(index) = selected {
-            self.portfolio_index = index;
-        }
+        let mut selection_action = selected.map(PortfolioSelectionAction::Select);
 
         if self.player.properties.len() > 6 {
             if button(
@@ -174,7 +169,7 @@ impl App {
                 self.portfolio_page > 0,
                 ButtonTone::Ghost,
             ) {
-                self.portfolio_page = self.portfolio_page.saturating_sub(1);
+                selection_action = Some(PortfolioSelectionAction::Page(self.portfolio_page - 1));
             }
             if button(
                 Rect::new(28.0, 160.0, 70.0, 30.0),
@@ -182,7 +177,7 @@ impl App {
                 self.portfolio_page + 1 < page_count,
                 ButtonTone::Ghost,
             ) {
-                self.portfolio_page += 1;
+                selection_action = Some(PortfolioSelectionAction::Page(self.portfolio_page + 1));
             }
             label(
                 &format!(
@@ -198,6 +193,11 @@ impl App {
             );
         }
 
+        // A selector release belongs to this action alone, even if another
+        // control overlaps it or changes beneath the pointer.
+        if selection_action.is_some() {
+            set_ui_input_enabled(false);
+        }
         let owned = self.player.properties[self.portfolio_index].clone();
         let estimate = current_value(&owned, self.market());
         let property_week = property_cashflow(&owned, self.market());
@@ -444,5 +444,6 @@ impl App {
         } else if hold_week {
             self.advance_week();
         }
+        selection_action
     }
 }

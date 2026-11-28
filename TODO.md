@@ -4,9 +4,9 @@ Reviewed 2026-11-16 against the current source and project plans. Agent-only wor
 ordered by priority: P1 fixes/reliability, then P2 improvements. Verification uses
 local builds and agent-driven input; investigation items are not confirmed bugs.
 
-- [ ] **P1 — Route portfolio actions through the dispatcher.** Convert property selection,
-  maintenance, improvements, leasing, rent reviews, finance, and sale widgets to intents without
-  allowing a release to trigger multiple transactions.
+- [ ] **P1 — Route remaining portfolio actions through the dispatcher.** Property selection and
+  paging use intents. Convert maintenance, improvements, leasing, rent reviews, finance, and sale
+  widgets without allowing a release to trigger multiple transactions.
 - [ ] **P1 — Route property research and registration through the dispatcher.** Convert listing,
   detail, negotiation, and report controls to intents while preserving their current state and costs.
 - [ ] **P1 — Route remaining navigation and settings through the dispatcher.** Convert the title,

@@ -33,6 +33,7 @@ mod purchase_actions;
 
 enum UiIntent {
     Auction(crate::screens::auction::AuctionUiAction),
+    PortfolioSelection(crate::screens::portfolio::PortfolioSelectionAction),
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -164,6 +165,7 @@ impl App {
     }
 
     pub fn update(&mut self, dt: f32) {
+        self.normalize_portfolio_selection();
         if let Some(intent) = self.pending_ui_intent.take() {
             self.apply_ui_intent(intent);
         }
@@ -254,7 +256,9 @@ impl App {
             Screen::Auction => {
                 self.pending_ui_intent = self.draw_auction().map(UiIntent::Auction);
             }
-            Screen::Portfolio => self.draw_portfolio(),
+            Screen::Portfolio => {
+                self.pending_ui_intent = self.draw_portfolio().map(UiIntent::PortfolioSelection);
+            }
             Screen::SaleResult => self.draw_sale_result(),
         }
 
@@ -271,6 +275,7 @@ impl App {
     fn apply_ui_intent(&mut self, intent: UiIntent) {
         match intent {
             UiIntent::Auction(action) => self.apply_auction_action(action),
+            UiIntent::PortfolioSelection(action) => self.apply_portfolio_selection(action),
         }
     }
 
