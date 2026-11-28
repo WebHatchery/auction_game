@@ -101,8 +101,8 @@ impl App {
                     }
                 }
             }
-            "auction" | "auction_limit" | "auction_finance" | "auction_rival" | "auction_twice"
-            | "auction_out" => {
+            "auction" | "auction_small" | "auction_limit" | "auction_finance" | "auction_rival"
+            | "auction_twice" | "auction_out" => {
                 self.start_new_game();
                 if let Some(property) = self.available_properties.first().cloned() {
                     self.start_auction(property.id);
@@ -140,7 +140,7 @@ impl App {
                     };
                 }
             }
-            "auction_lobby" => {
+            "auction_lobby" | "auction_lobby_min" => {
                 self.start_new_game();
                 if let Some(property) = self.available_properties.first().cloned() {
                     self.start_auction(property.id);

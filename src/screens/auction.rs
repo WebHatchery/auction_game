@@ -21,7 +21,8 @@ use crate::sim::valuation::{cash_needed_to_settle, projected_purchase_margin};
 use crate::ui::*;
 use macroquad::prelude::*;
 
-pub(super) enum AuctionUiAction {
+pub(crate) enum AuctionUiAction {
+    MissingAuction,
     ReviewOutcome,
     FocusRival(usize),
     BeginAuction,
@@ -37,10 +38,9 @@ pub(super) enum AuctionUiAction {
 }
 
 impl App {
-    pub(crate) fn draw_auction(&mut self) {
+    pub(crate) fn draw_auction(&self) -> Option<AuctionUiAction> {
         let Some(auction) = self.current_auction.as_ref() else {
-            self.screen = Screen::PropertyList;
-            return;
+            return Some(AuctionUiAction::MissingAuction);
         };
 
         let auction = auction.clone();
@@ -108,9 +108,21 @@ impl App {
             };
         }
 
+        action
+    }
+
+    pub(crate) fn apply_auction_action(&mut self, action: AuctionUiAction) {
+        if matches!(action, AuctionUiAction::MissingAuction) {
+            self.screen = Screen::PropertyList;
+            return;
+        }
+        let Some(auction) = self.current_auction.clone() else {
+            return;
+        };
         match action {
-            Some(AuctionUiAction::ReviewOutcome) => self.auction_result_open = true,
-            Some(AuctionUiAction::FocusRival(index)) => {
+            AuctionUiAction::MissingAuction => unreachable!(),
+            AuctionUiAction::ReviewOutcome => self.auction_result_open = true,
+            AuctionUiAction::FocusRival(index) => {
                 self.auction_focus = if self.auction_focus == Some(index) {
                     None
                 } else {
@@ -118,7 +130,7 @@ impl App {
                 };
             }
 
-            Some(AuctionUiAction::BeginAuction) => {
+            AuctionUiAction::BeginAuction => {
                 if let Some(auction) = self.current_auction.as_mut() {
                     begin_auction_calls(auction);
                     self.status =
@@ -127,7 +139,7 @@ impl App {
                     self.play_sound(crate::audio::SoundEffect::Button);
                 }
             }
-            Some(AuctionUiAction::Bid) => {
+            AuctionUiAction::Bid => {
                 if let Some(auction) = self.current_auction.as_mut() {
                     self.auction_read = None;
                     place_player_bid(auction);
@@ -136,7 +148,7 @@ impl App {
                     self.play_sound(crate::audio::SoundEffect::Bid);
                 }
             }
-            Some(AuctionUiAction::JumpBid) => {
+            AuctionUiAction::JumpBid => {
                 if let Some(auction) = self.current_auction.as_mut() {
                     self.auction_read = None;
                     self.status = place_player_jump_bid(auction);
@@ -145,33 +157,33 @@ impl App {
                     self.play_sound(crate::audio::SoundEffect::Bid);
                 }
             }
-            Some(AuctionUiAction::Hold) => {
+            AuctionUiAction::Hold => {
                 if let Some(auction) = self.current_auction.as_mut() {
                     let read = hold_player_position(auction);
                     self.auction_read = Some((read.clone(), 6.0));
                     self.status = format!("Held position. {read}");
                 }
             }
-            Some(AuctionUiAction::WalkAway) => {
+            AuctionUiAction::WalkAway => {
                 if let Some(auction) = self.current_auction.as_mut() {
                     stop_player_bidding(auction);
                     self.play_sound(crate::audio::SoundEffect::Button);
                 }
             }
-            Some(AuctionUiAction::QuickResolve) => {
+            AuctionUiAction::QuickResolve => {
                 if let Some(auction) = self.current_auction.as_mut() {
                     quick_resolve_auction(auction);
                     self.play_sound(crate::audio::SoundEffect::Hammer);
                 }
             }
-            Some(AuctionUiAction::Settle) => {
+            AuctionUiAction::Settle => {
                 let homes_before = self.player.properties.len();
                 self.settle_purchase();
                 if self.player.properties.len() > homes_before {
                     record_completed_room(&mut self.player.rival_notebook, &auction);
                 }
             }
-            Some(AuctionUiAction::ReturnToListings) => {
+            AuctionUiAction::ReturnToListings => {
                 record_completed_room(&mut self.player.rival_notebook, &auction);
                 if let Some(auction) = &self.current_auction {
                     if award_discipline_reputation(&mut self.player, auction) {
@@ -183,7 +195,7 @@ impl App {
                 self.current_auction = None;
                 self.screen = Screen::PropertyList;
             }
-            Some(AuctionUiAction::AcceptPostAuction) => {
+            AuctionUiAction::AcceptPostAuction => {
                 if let Some(auction) = self.current_auction.as_mut() {
                     if accept_post_auction_offer(auction) {
                         self.status =
@@ -192,7 +204,7 @@ impl App {
                     }
                 }
             }
-            Some(AuctionUiAction::TestPostAuction) => {
+            AuctionUiAction::TestPostAuction => {
                 if let Some(auction) = self.current_auction.as_mut() {
                     match test_vendor_at_passed_in_price(auction) {
                         Some(PostAuctionTestResult::Accepted(price)) => {
@@ -211,7 +223,6 @@ impl App {
                     }
                 }
             }
-            None => {}
         }
     }
 

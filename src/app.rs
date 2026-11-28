@@ -31,6 +31,10 @@ mod navigation;
 mod portfolio_actions;
 mod purchase_actions;
 
+enum UiIntent {
+    Auction(crate::screens::auction::AuctionUiAction),
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub(crate) struct PurchaseDebrief {
     pub(crate) address: String,
@@ -96,6 +100,7 @@ pub struct App {
     pub(crate) status: String,
     pub(crate) status_timer: f32,
     pub(crate) status_snapshot: String,
+    pending_ui_intent: Option<UiIntent>,
 }
 
 impl App {
@@ -152,12 +157,16 @@ impl App {
             status_timer: 0.0,
             status_snapshot: "Read the market, pick a property, and keep your margin alive."
                 .to_string(),
+            pending_ui_intent: None,
         };
         app.refresh_available_properties();
         app
     }
 
     pub fn update(&mut self, dt: f32) {
+        if let Some(intent) = self.pending_ui_intent.take() {
+            self.apply_ui_intent(intent);
+        }
         if self.status != self.status_snapshot {
             self.status_snapshot = self.status.clone();
             self.status_timer = 5.0;
@@ -242,7 +251,9 @@ impl App {
             Screen::Dashboard => self.draw_dashboard(),
             Screen::PropertyList => self.draw_property_list(),
             Screen::PropertyDetail(index) => self.draw_property_detail(index),
-            Screen::Auction => self.draw_auction(),
+            Screen::Auction => {
+                self.pending_ui_intent = self.draw_auction().map(UiIntent::Auction);
+            }
             Screen::Portfolio => self.draw_portfolio(),
             Screen::SaleResult => self.draw_sale_result(),
         }
@@ -254,6 +265,12 @@ impl App {
 
         if self.esc_menu_open {
             self.draw_esc_menu();
+        }
+    }
+
+    fn apply_ui_intent(&mut self, intent: UiIntent) {
+        match intent {
+            UiIntent::Auction(action) => self.apply_auction_action(action),
         }
     }
 
