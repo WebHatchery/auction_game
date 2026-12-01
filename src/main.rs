@@ -15,8 +15,8 @@ fn window_conf() -> Conf {
     // regardless of capture mode.
     Conf {
         window_title: "Auction House Tycoon".to_owned(),
-        window_width: capture::env_i32("AUCTION_GAME_WINDOW_WIDTH", 1280),
-        window_height: capture::env_i32("AUCTION_GAME_WINDOW_HEIGHT", 720),
+        window_width: capture::env_i32("AUCTION_GAME_WINDOW_WIDTH", 1920),
+        window_height: capture::env_i32("AUCTION_GAME_WINDOW_HEIGHT", 1080),
         window_resizable: true,
         high_dpi: false,
         sample_count: 0,
