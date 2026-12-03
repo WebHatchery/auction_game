@@ -1,6 +1,8 @@
 use auction_game::{app::App, audio, ui};
 use macroquad::prelude::*;
 use macroquad_toolkit::capture;
+use macroquad_toolkit::menu::{self, PauseAction};
+use macroquad_toolkit::settings::SettingsFeatures;
 
 const UI_FONT_SIZES: &[u16] = &[13, 14, 15, 16, 17, 18, 20, 22, 26, 32, 38];
 const LARGE_MONEY_FONT_SAMPLES: &[(u16, &str)] = &[(74, "$0,123456789"), (80, "$0,123456789")];
@@ -35,6 +37,28 @@ async fn main() {
     let audio = audio::load_audio()
         .await
         .expect("procedural auction audio should load");
+    menu::install(
+        auction_game::save::GAME_NAME,
+        SettingsFeatures {
+            fullscreen: true,
+            text_scale: true,
+            ..Default::default()
+        },
+    );
+    menu::set_pause_actions(&[
+        PauseAction {
+            id: "save",
+            label: "Save Game",
+        },
+        PauseAction {
+            id: "load",
+            label: "Load Game",
+        },
+        PauseAction {
+            id: "help",
+            label: "Help",
+        },
+    ]);
     let mut app = App::new(title_background, audio);
 
     // Present the populated font atlas before any dense UI frame is batched.
@@ -51,8 +75,11 @@ async fn main() {
         for config in configs {
             app.begin_capture_scene(&config.scene);
             capture::run_capture_once(&config, |dt| {
-                app.update(dt);
-                app.draw();
+                if menu::begin_frame() {
+                    app.update(dt);
+                    app.draw();
+                    menu::end_frame();
+                }
             })
             .await;
         }
@@ -69,9 +96,15 @@ async fn main() {
 
     loop {
         let dt = get_frame_time();
-        app.update(dt);
-        app.draw();
-        analytics.update(app.analytics_playing());
+        if menu::begin_frame() {
+            app.update(dt);
+            app.draw();
+            menu::end_frame();
+        }
+        while let Some(event) = menu::take_event() {
+            app.handle_menu(event);
+        }
+        analytics.update(app.analytics_playing() && !menu::is_open());
         next_frame().await;
     }
 }

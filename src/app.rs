@@ -20,9 +20,6 @@ use crate::sim::valuation::net_worth;
 use crate::ui::*;
 use macroquad::prelude::*;
 use macroquad_toolkit::audio::SoundManager;
-use macroquad_toolkit::settings::{
-    GameSettings, SettingsFeatures, SettingsPanel, SettingsPanelAction, SettingsSession,
-};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -60,13 +57,6 @@ pub(crate) struct PurchaseDebrief {
 
 pub struct App {
     pub(crate) title_background: Texture2D,
-    pub(crate) title_settings_open: bool,
-    pub(crate) esc_menu_open: bool,
-    pub(crate) esc_settings_open: bool,
-    pub(crate) fullscreen_enabled: bool,
-    pub(crate) settings: GameSettings,
-    pub(crate) settings_session: Option<SettingsSession>,
-    pub(crate) settings_panel: SettingsPanel,
     pub(crate) audio: SoundManager<SoundEffect>,
     pub(crate) data: GameData,
     pub(crate) player: Player,
@@ -106,23 +96,14 @@ pub struct App {
 
 impl App {
     pub fn analytics_playing(&self) -> bool {
-        self.screen != Screen::Title && !self.esc_menu_open && !self.esc_settings_open
+        self.screen != Screen::Title && !self.esc_help_open
     }
 
     pub fn new(title_background: Texture2D, mut audio: SoundManager<SoundEffect>) -> Self {
         let data = GameData::load();
-        let settings = GameSettings::load(crate::save::GAME_NAME);
-        settings.apply_display();
-        audio.apply_settings(&settings, true);
+        audio.apply_settings(&macroquad_toolkit::menu::settings(), true);
         let mut app = Self {
             title_background,
-            title_settings_open: false,
-            esc_menu_open: false,
-            esc_settings_open: false,
-            fullscreen_enabled: settings.fullscreen,
-            settings,
-            settings_session: None,
-            settings_panel: SettingsPanel::default(),
             audio,
             data,
             player: Player::new(),
@@ -175,16 +156,12 @@ impl App {
         } else {
             self.status_timer = (self.status_timer - dt).max(0.0);
         }
-        if self.screen != Screen::Title && is_key_pressed(KeyCode::Escape) {
-            if self.esc_settings_open {
-                self.esc_settings_open = false;
-                self.settings_session = None;
-            } else {
-                self.esc_menu_open = !self.esc_menu_open;
-            }
+        macroquad_toolkit::menu::set_in_game(self.screen != Screen::Title);
+        if self.esc_help_open && macroquad_toolkit::menu::take_escape() {
+            self.esc_help_open = false;
         }
 
-        if !self.esc_menu_open && self.screen == Screen::Auction {
+        if !self.esc_help_open && self.screen == Screen::Auction {
             let previous_status = self
                 .current_auction
                 .as_ref()
@@ -244,7 +221,7 @@ impl App {
             return;
         }
 
-        set_ui_input_enabled(!self.esc_menu_open);
+        set_ui_input_enabled(!self.esc_help_open);
         self.draw_header();
 
         match self.screen.clone() {
@@ -267,8 +244,8 @@ impl App {
         }
         set_ui_input_enabled(true);
 
-        if self.esc_menu_open {
-            self.draw_esc_menu();
+        if self.esc_help_open {
+            self.draw_help_overlay();
         }
     }
 
@@ -353,19 +330,11 @@ impl App {
         self.portfolio_sale_open = false;
         self.esc_help_open = false;
         self.status = "Read the brief, then tap OPEN WEEK 1 LISTINGS.".to_string();
-        self.title_settings_open = false;
-        self.esc_menu_open = false;
-        self.esc_settings_open = false;
-        self.settings_session = None;
         self.refresh_available_properties();
     }
 
     pub(crate) fn return_to_title(&mut self) {
         self.screen = Screen::Title;
-        self.title_settings_open = false;
-        self.esc_menu_open = false;
-        self.esc_settings_open = false;
-        self.settings_session = None;
         self.property_report_open = false;
         self.sale_report_open = false;
         self.portfolio_finance_open = false;
@@ -373,62 +342,20 @@ impl App {
         self.esc_help_open = false;
     }
 
-    pub(crate) fn open_settings(&mut self) {
-        self.settings_session = Some(SettingsSession::new(
-            self.settings.clone(),
-            GameSettings::default(),
-        ));
-        self.settings_panel = SettingsPanel::default();
-    }
-
-    pub(crate) fn draw_settings_editor(&mut self, rect: Rect) {
-        let pointer = ui_pointer();
-        let action = if let Some(session) = self.settings_session.as_mut() {
-            self.settings_panel.draw(
-                rect,
-                pointer,
-                session,
-                SettingsFeatures {
-                    audio: true,
-                    fullscreen: true,
-                    text_scale: true,
-                    ..Default::default()
-                },
-            )
-        } else {
-            SettingsPanelAction::Cancel
-        };
-
-        match action {
-            SettingsPanelAction::Apply => self.commit_settings(),
-            SettingsPanelAction::Cancel => {
-                self.settings_session = None;
-                self.title_settings_open = false;
-                self.esc_settings_open = false;
-            }
-            SettingsPanelAction::None => {}
-        }
-    }
-
-    fn commit_settings(&mut self) {
-        let Some(session) = self.settings_session.as_mut() else {
-            return;
-        };
-        match session.commit(crate::save::GAME_NAME) {
-            Ok(()) => {
-                self.settings = session.draft.clone();
-                self.settings.apply_display();
-                self.fullscreen_enabled = self.settings.fullscreen;
-                self.audio.apply_settings(&self.settings, true);
-                self.settings_session = None;
-                self.title_settings_open = false;
-                self.esc_settings_open = false;
+    /// React to the shared Escape menu.
+    pub fn handle_menu(&mut self, event: macroquad_toolkit::menu::MenuEvent) {
+        use macroquad_toolkit::menu::MenuEvent;
+        match event {
+            MenuEvent::ExitToMenu => self.return_to_title(),
+            MenuEvent::SettingsApplied(settings) => {
+                self.audio.apply_settings(&settings, true);
                 self.status = "Settings saved.".to_string();
                 self.play_sound(SoundEffect::Button);
             }
-            Err(error) => {
-                self.status = format!("Settings failed to save: {error}");
-            }
+            MenuEvent::Action("save") => self.save_game(),
+            MenuEvent::Action("load") => self.load_game(),
+            MenuEvent::Action("help") => self.esc_help_open = true,
+            MenuEvent::Action(_) => {}
         }
     }
 

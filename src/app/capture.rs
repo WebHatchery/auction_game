@@ -24,25 +24,22 @@ impl App {
             "menu" => {
                 self.start_new_game();
                 self.screen = Screen::Dashboard;
-                self.esc_menu_open = true;
+                macroquad_toolkit::menu::open();
             }
             "menu_help" => {
                 self.start_new_game();
                 self.screen = Screen::Dashboard;
-                self.esc_menu_open = true;
                 self.esc_help_open = true;
             }
             "menu_settings" => {
                 self.start_new_game();
                 self.screen = Screen::Dashboard;
-                self.esc_menu_open = true;
-                self.esc_settings_open = true;
-                self.open_settings();
+                macroquad_toolkit::menu::open();
+                macroquad_toolkit::menu::open_settings();
             }
             "title_settings" => {
                 self.screen = Screen::Title;
-                self.title_settings_open = true;
-                self.open_settings();
+                macroquad_toolkit::menu::open_settings();
             }
             "title_load_missing" => {
                 self.screen = Screen::Title;

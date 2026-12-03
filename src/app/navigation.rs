@@ -20,8 +20,7 @@ impl App {
             true,
             ButtonTone::Ghost,
         ) {
-            self.esc_menu_open = !self.esc_menu_open;
-            self.esc_settings_open = false;
+            macroquad_toolkit::menu::open();
         }
         if in_auction {
             return;

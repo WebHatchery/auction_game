@@ -6,12 +6,11 @@ use crate::model::{
 use crate::screens::Screen;
 use crate::sim::campaign::WeeklyPressure;
 use crate::sim::sale_sim::{MarketingPlan, SaleResult};
-use macroquad::prelude::set_fullscreen;
 use macroquad_toolkit::persistence::{load_from_slot, save_to_slot};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
-pub(crate) const GAME_NAME: &str = "auction_house_tycoon";
+pub const GAME_NAME: &str = "auction_house_tycoon";
 const QUICK_SLOT: &str = "quicksave";
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -40,7 +39,6 @@ struct SaveGameState {
     walkaway_price: i64,
     walkaway_style: WalkawayStyle,
     status: String,
-    fullscreen_enabled: bool,
 }
 
 impl SaveGameState {
@@ -65,7 +63,6 @@ impl SaveGameState {
             walkaway_price: app.walkaway_price,
             walkaway_style: app.walkaway_style,
             status: app.status.clone(),
-            fullscreen_enabled: app.fullscreen_enabled,
         }
     }
 }
@@ -82,8 +79,6 @@ impl App {
     pub(crate) fn load_game(&mut self) {
         match self.apply_saved_game() {
             Ok(()) => {
-                self.esc_menu_open = false;
-                self.esc_settings_open = false;
                 self.status = "Game loaded.".to_string();
             }
             Err(error) => {
@@ -95,15 +90,10 @@ impl App {
     pub(crate) fn load_game_from_title(&mut self) {
         match self.apply_saved_game() {
             Ok(()) => {
-                self.esc_menu_open = false;
-                self.esc_settings_open = false;
                 self.status = "Game loaded.".to_string();
             }
             Err(error) => {
                 self.screen = Screen::Title;
-                self.title_settings_open = false;
-                self.esc_menu_open = false;
-                self.esc_settings_open = false;
                 self.status = load_failure_status(&error);
             }
         }
@@ -136,14 +126,7 @@ impl App {
         self.walkaway_price = save.walkaway_price;
         self.walkaway_style = save.walkaway_style;
         self.status = save.status;
-        self.fullscreen_enabled = save.fullscreen_enabled;
-        self.settings.fullscreen = save.fullscreen_enabled;
-        self.settings.apply_display();
-        self.audio.apply_settings(&self.settings, true);
-        set_fullscreen(self.fullscreen_enabled);
-        self.title_settings_open = false;
-        self.esc_menu_open = false;
-        self.esc_settings_open = false;
+        self.esc_help_open = false;
         self.refresh_available_properties();
 
         if self.screen == Screen::Title {

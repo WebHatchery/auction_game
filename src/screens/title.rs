@@ -9,12 +9,8 @@ impl App {
         draw_title_background(&self.title_background);
         draw_rectangle(0.0, 0.0, ui_width(), ui_height(), SHADE);
 
-        if self.title_settings_open {
-            self.draw_title_settings();
-        } else {
-            self.draw_title_menu();
-            self.draw_title_status();
-        }
+        self.draw_title_menu();
+        self.draw_title_status();
     }
 
     fn draw_title_menu(&mut self) {
@@ -46,8 +42,7 @@ impl App {
             true,
             ButtonTone::Ghost,
         ) {
-            self.title_settings_open = true;
-            self.open_settings();
+            macroquad_toolkit::menu::open_settings();
         }
         y += 62.0;
         if button(
@@ -56,20 +51,8 @@ impl App {
             true,
             ButtonTone::Danger,
         ) {
-            macroquad::miniquad::window::quit();
+            macroquad_toolkit::menu::quit_game();
         }
-    }
-
-    fn draw_title_settings(&mut self) {
-        let panel = Rect::new(58.0, 28.0, 650.0, 630.0);
-        soft_panel(panel);
-        label("Settings", panel.x + 28.0, panel.y + 48.0, 30, TEXT_BRIGHT);
-        self.draw_settings_editor(Rect::new(
-            panel.x + 24.0,
-            panel.y + 72.0,
-            panel.w - 48.0,
-            panel.h - 88.0,
-        ));
     }
 
     fn draw_title_status(&self) {
