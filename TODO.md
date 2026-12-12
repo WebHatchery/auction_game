@@ -37,3 +37,11 @@ local builds and agent-driven input; investigation items are not confirmed bugs.
 - [ ] **P2 — Extract cohesive screen and auction responsibilities.** Split oversized functions in
   `src/app.rs`, `src/screens/portfolio_widgets.rs`, `src/sim/auction_sim.rs`, and `src/ui/mod.rs` as
   those areas change; narrow the crate-wide `too_many_arguments` allowance in `src/lib.rs`.
+
+## Desktop resolution
+
+- [ ] **P2 - Verify and fix the actual 1920x1080 client area.** Check the default
+  window with a fresh profile and no size overrides. The reference is 1264x681. Check for a capture override before changing startup behavior.
+  Correct any mismatch while preserving saved choices and smaller viewports.
+  Repeat the hidden capture for `title` at 1920x1080, confirm the PNG
+  dimensions and check Settings, gameplay layout and pointer alignment.
